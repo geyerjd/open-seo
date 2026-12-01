@@ -37,6 +37,7 @@ export function CommandBlock({ command }: { command: string }) {
  */
 export function SecretHelpPage({
   title,
+  everyAppTitle,
   intro,
   everyAppIntro,
   secretName,
@@ -46,6 +47,8 @@ export function SecretHelpPage({
   terminalPromptHint,
 }: {
   title: string;
+  /** Optional Every App title when the gateway uses a different provider. */
+  everyAppTitle?: string;
   intro: ReactNode;
   /** The intro on Every App, where the gateway holds the key. */
   everyAppIntro: ReactNode;
@@ -62,7 +65,7 @@ export function SecretHelpPage({
     <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
-          title={title}
+          title={everyApp ? (everyAppTitle ?? title) : title}
           description={everyApp ? everyAppIntro : intro}
         />
 

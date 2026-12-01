@@ -7,7 +7,7 @@ import {
 import { pageHead } from "@/client/lib/pageHead";
 
 const DATAFORSEO_API_ACCESS_URL = "https://app.dataforseo.com/api-access";
-const TREG_URL = "https://treg.to";
+const MONID_KEYS_URL = "https://app.monid.ai/access/api-keys";
 
 export const Route = createFileRoute("/_app/help/dataforseo-api-key")({
   head: () => pageHead("DataForSEO API key"),
@@ -38,13 +38,14 @@ function DataforseoApiKeyHelpPage() {
   return (
     <SecretHelpPage
       title="Set up your DataForSEO API key"
+      everyAppTitle="Set up Monid"
       intro={
         <>
           OpenSEO needs the <code>DATAFORSEO_API_KEY</code> secret before
           keyword, domain, and SEO data workflows can run.
         </>
       }
-      everyAppIntro="OpenSEO's keyword, domain, backlink and rank data comes from DataForSEO. On Every App the gateway holds the key once, for every app."
+      everyAppIntro="OpenSEO runs its DataForSEO tools through Monid. The Every App gateway holds one Monid key and never exposes it to this app."
       secretName="DATAFORSEO_API_KEY"
       steps={
         <>
@@ -58,28 +59,25 @@ function DataforseoApiKeyHelpPage() {
       }
       everyAppSteps={
         <>
-          {requestStep}
-          {encodeStep}
           <li>
-            An owner or admin runs this from the Every App checkout and pastes
-            the value:
-            <CommandBlock command="pnpm everyapp secret set DATAFORSEO_API_KEY" />
-          </li>
-          <li>Reload OpenSEO: it uses the key on its next request.</li>
-          <li>
-            No DataForSEO account? Create a team at{" "}
+            Create or copy a key from{" "}
             <a
               className={helpLinkClassName}
-              href={TREG_URL}
+              href={MONID_KEYS_URL}
               target="_blank"
               rel="noreferrer"
             >
-              treg
+              Monid API keys
             </a>
-            , which sells DataForSEO calls from a prepaid balance, and set its
-            API token instead:
-            <CommandBlock command="pnpm everyapp secret set TREG_API_TOKEN" />
+            .
           </li>
+          <li>
+            An owner or admin registers the <code>monid</code> provider on the
+            Every App gateway for <code>api.monid.ai</code>, using bearer auth
+            from <code>MONID_API_KEY</code>.
+          </li>
+          <li>Approve OpenSEO&apos;s write access to Monid when prompted.</li>
+          <li>Reload OpenSEO: it uses Monid on its next SEO request.</li>
         </>
       }
       dashboardPasteStep="Paste the base64 value from the terminal command above and save."

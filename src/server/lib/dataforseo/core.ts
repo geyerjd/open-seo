@@ -3,6 +3,7 @@ import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
 import { getDataforseoFetch } from "@/server/lib/provider-access";
+import { isMonidDataforseoResponse } from "@/server/lib/dataforseo/monid-response";
 // No runtime cycle: envelope.ts imports only the DataforseoErrorClassifier
 // type from here.
 import {
@@ -171,7 +172,7 @@ function createAuthenticatedFetch(
       if (refused) throw refused;
 
       // Transient upstream 5xx on an idempotent read -> back off and retry.
-      if (response.status >= 500 && attempt < maxServerErrorRetries) {
+      if (shouldRetryServerError(response, attempt, maxServerErrorRetries)) {
         await new Promise((resolve) =>
           setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),
         );
@@ -216,6 +217,18 @@ function createAuthenticatedFetch(
       throw error;
     }
   };
+}
+
+function shouldRetryServerError(
+  response: Response,
+  attempt: number,
+  maxRetries: number,
+): boolean {
+  return (
+    response.status >= 500 &&
+    !isMonidDataforseoResponse(response) &&
+    attempt < maxRetries
+  );
 }
 
 type DataforseoRequestOptions = {
