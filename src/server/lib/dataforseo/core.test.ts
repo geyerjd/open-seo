@@ -34,6 +34,52 @@ describe("DataForSEO transport", () => {
     expect(new Headers(init?.headers).get("Accept-Encoding")).toBe("gzip");
   });
 
+  it("retries the exact 500 boundary", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("upstream failure", { status: 500 }))
+      .mockResolvedValueOnce(Response.json({ status_code: 20000, tasks: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      dataforseoPost("/v3/backlinks/summary/live", []),
+    ).resolves.toMatchObject({ status_code: 20000 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not replay a Monid-backed 500 response", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response("upstream failure", {
+          status: 500,
+          headers: { "x-openseo-data-source": "monid" },
+        }),
+      )
+      .mockRejectedValue(new Error("Monid response was replayed"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      dataforseoPost("/v3/backlinks/summary/live", []),
+    ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("stops after the configured server-error retry budget", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("one", { status: 500 }))
+      .mockResolvedValueOnce(new Response("two", { status: 500 }))
+      .mockResolvedValueOnce(new Response("three", { status: 500 }))
+      .mockResolvedValueOnce(Response.json({ status_code: 20000, tasks: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      dataforseoPost("/v3/backlinks/summary/live", []),
+    ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   // The Docker edition's runtime hands the body over still gzipped because we
   // set Accept-Encoding ourselves; parsing it raw failed every call.
   it("inflates a body the runtime left gzipped", async () => {

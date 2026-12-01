@@ -1,4 +1,3 @@
-import { GATEWAY_ERROR_HEADER } from "@every-app/sdk/server";
 import { UnsecuredJWT } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -71,28 +70,30 @@ describe("provider access behind an Every App gateway", () => {
   });
 });
 
-describe("treg behind the gateway", () => {
-  it("uses the gateway's treg token when it holds no DataForSEO key", async () => {
+describe("Monid behind the gateway", () => {
+  it("uses the gateway's Monid provider for DataForSEO", async () => {
     const sent: string[] = [];
-    // A gateway holding TREG_API_TOKEN and no DATAFORSEO_API_KEY.
     const binding = {
       fetch: vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const request = new Request(input, init);
         const { pathname } = new URL(request.url);
         sent.push(`${request.method} ${pathname} ${await request.text()}`);
-        if (pathname === "/api/integrations/treg") {
+        if (pathname === "/api/integrations/monid") {
           return Response.json({ requested: true, ready: true });
         }
-        if (pathname.startsWith("/api/integrations/treg/")) {
-          return Response.json({ status_code: 20000 });
+        if (pathname === "/api/integrations/context") {
+          return Response.json({ requested: true, ready: true });
         }
-        return Response.json(
-          { code: "integration_not_configured" },
-          {
-            status: 503,
-            headers: { [GATEWAY_ERROR_HEADER]: "integration_not_configured" },
-          },
-        );
+        if (pathname.startsWith("/api/integrations/monid/")) {
+          return Response.json({
+            runId: "run_1",
+            status: "COMPLETED",
+            output: [{ items: [] }],
+            cost: { value: 0.024, currency: "USD" },
+            providerResponse: { httpStatus: 200 },
+          });
+        }
+        return Response.json({ requested: true, ready: false });
       }),
     };
     Object.assign(workerEnv, {
@@ -104,15 +105,39 @@ describe("treg behind the gateway", () => {
     const dataforseo = await getDataforseoFetch();
     const response = await dataforseo(
       "https://api.dataforseo.com/v3/backlinks/summary/live",
-      { method: "POST", body: "[]" },
+      { method: "POST", body: '[{"target":"example.com"}]' },
     );
 
-    expect(await response.json()).toEqual({ status_code: 20000 });
-    expect(sent).toEqual([
-      "POST /api/integrations/dataforseo/api.dataforseo.com/v3/backlinks/summary/live []",
-      "POST /api/integrations/treg/treg.to/call/dataforseo/backlinks/summary/live []",
-    ]);
+    expect(await response.json()).toMatchObject({
+      status_code: 20000,
+      tasks: [{ cost: 0.024, result: [{ items: [] }] }],
+    });
+    expect(sent[0]).toContain(
+      "POST /api/integrations/monid/api.monid.ai/v1/run",
+    );
+    expect(sent[0]).toContain('"endpoint":"/backlinks/summary"');
     expect(await hasProviderAccess("dataforseo")).toBe(true);
+    expect(await hasProviderAccess("context")).toBe(true);
+  });
+
+  it("checks Context independently when Monid is unavailable", async () => {
+    const binding = {
+      fetch: vi.fn(async (input: RequestInfo | URL) => {
+        const { pathname } = new URL(new Request(input).url);
+        return Response.json({
+          requested: true,
+          ready: pathname === "/api/integrations/context",
+        });
+      }),
+    };
+    Object.assign(workerEnv, {
+      AUTH_MODE: "everyapp",
+      EVERYAPP_APP_ID: "openseo",
+      EVERY_APP_GATEWAY: binding,
+    });
+
+    expect(await hasProviderAccess("dataforseo")).toBe(false);
+    expect(await hasProviderAccess("context")).toBe(true);
   });
 });
 
@@ -120,8 +145,17 @@ describe("whose calls they are, behind the gateway", () => {
   const sent: Request[] = [];
   const binding = {
     fetch: vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      sent.push(new Request(input, init));
-      return Response.json({ requested: true, configured: true, ready: true });
+      const request = new Request(input, init);
+      sent.push(request);
+      const { pathname } = new URL(request.url);
+      return pathname.startsWith("/api/integrations/monid/")
+        ? Response.json({
+            runId: "run_identity",
+            status: "COMPLETED",
+            output: [],
+            providerResponse: { httpStatus: 200 },
+          })
+        : Response.json({ requested: true, configured: true, ready: true });
     }),
   };
 

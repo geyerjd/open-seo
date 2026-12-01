@@ -1,11 +1,11 @@
 import {
   ConfigurationError,
-  GATEWAY_ERROR_HEADER,
   integrationFetch,
   integrationStatus,
 } from "@every-app/sdk/server";
 import { isEveryAppAuthMode } from "@/lib/auth-mode";
 import { AppError } from "@/server/lib/errors";
+import { createMonidDataforseoFetch } from "@/server/lib/dataforseo/monid";
 import { createTregDataforseoFetch } from "@/server/lib/dataforseo/treg";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
@@ -15,15 +15,12 @@ import {
   getWorkersEnv,
 } from "@/server/lib/runtime-env";
 
-// How OpenSEO reaches the APIs it calls with a key (DataForSEO, Context.dev).
-// Without a DataForSEO key, OpenSEO reaches DataForSEO through treg
-// (dataforseo/treg.ts) with TREG_API_TOKEN, on a gateway as anywhere else.
-// Every mode but one holds the keys itself. Behind an Every App gateway
-// (AUTH_MODE=everyapp) the gateway holds them: calls go over the gateway's
-// binding, which puts the key on them, so the deployment needs no key of its
-// own (docs/maintainers/every-app.md). Each call says whose it is: the
-// request's identity while serving one, else the organization the work is
-// for (gateway-attribution.ts).
+// How OpenSEO reaches keyed APIs. Standalone deployments still hold their own
+// DataForSEO, treg and Context.dev credentials. Behind an Every App gateway,
+// the gateway holds Monid and Context.dev keys: calls go through its binding,
+// so the deployment needs no provider credentials of its own. Each call says
+// whose it is: the request's identity while serving one, else the organization
+// the work is for (gateway-attribution.ts).
 
 async function isBehindEveryAppGateway(): Promise<boolean> {
   return isEveryAppAuthMode(await getOptionalEnvValue("AUTH_MODE"));
@@ -42,9 +39,9 @@ function withHeader(name: string, value: string): typeof fetch {
 }
 
 /** The gateway capabilities OpenSEO calls through its fetch: its API-key providers. */
-type GatewayProvider = "dataforseo" | "treg" | "context";
+type GatewayProvider = "monid" | "context";
 
-/** What OpenSEO asks about: DataForSEO is reached directly or through treg. */
+/** What OpenSEO asks about, independent of the gateway's provider choice. */
 type OpenSeoProvider = "dataforseo" | "context";
 
 /**
@@ -64,28 +61,12 @@ async function gatewayFetch(provider: GatewayProvider) {
 }
 
 /**
- * The gateway's way to DataForSEO: its DataForSEO key, else its treg token,
- * as a deployment's own keys are chosen. Null without either (local dev).
+ * The gateway's way to DataForSEO: Monid owns the provider account and bills
+ * each tool run from its balance. Null without the binding (local dev).
  */
 async function gatewayDataforseoFetch(): Promise<typeof fetch | null> {
-  const direct = await gatewayFetch("dataforseo");
-  const treg = await gatewayFetch("treg");
-  const viaTreg = treg && createTregDataforseoFetch(treg);
-  if (!direct || !viaTreg) return direct ?? viaTreg;
-  // Over the binding both always exist, and only the gateway knows which
-  // key it holds: a gateway without DataForSEO's refuses the call before
-  // reaching DataForSEO, and treg gets it. The bodies sent are strings, so
-  // the call can be sent twice.
-  return async (input, init) => {
-    const response = await direct(input, init);
-    if (
-      response.headers.get(GATEWAY_ERROR_HEADER) !==
-      "integration_not_configured"
-    ) {
-      return response;
-    }
-    return viaTreg(input, init);
-  };
+  const monid = await gatewayFetch("monid");
+  return monid ? createMonidDataforseoFetch(monid) : null;
 }
 
 /** A fetch that reaches DataForSEO authenticated, for this deployment. */
@@ -97,7 +78,7 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
       // thrown message is what a rank check stores and a tool answers with,
       // so it is the member's sentence; the developer's hint goes to the log.
       console.warn(
-        "[openseo] no DataForSEO key: set DATAFORSEO_API_KEY or TREG_API_TOKEN in .dev.vars for local development",
+        "[openseo] no Monid binding: register the Monid provider on the Every App gateway",
       );
       throw new AppError(
         "DATAFORSEO_AUTH_FAILED",
@@ -131,7 +112,7 @@ const KEY_ENV: Record<OpenSeoProvider, string> = {
 
 /**
  * Whether calls to the provider would go through, without making one. On a
- * gateway, DataForSEO is reachable with its own key or with treg's.
+ * gateway, DataForSEO is reached through its registered Monid provider.
  */
 export async function hasProviderAccess(
   provider: OpenSeoProvider,
@@ -141,8 +122,7 @@ export async function hasProviderAccess(
     const ready = async (id: GatewayProvider) =>
       (await integrationStatus({ env, provider: id, for: gatewayCallFor() }))
         .ready;
-    if (await ready(provider)) return true;
-    return provider === "dataforseo" && ready("treg");
+    return provider === "dataforseo" ? ready("monid") : ready(provider);
   }
   if (await getOptionalEnvValue(KEY_ENV[provider])) return true;
   return provider === "dataforseo"

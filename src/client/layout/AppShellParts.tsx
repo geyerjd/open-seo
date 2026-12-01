@@ -40,11 +40,9 @@ function SeoApiStatusBanners({
         <AppBanner variant="warning" icon={icon}>
           {isEveryAppClientAuthMode() ? (
             <>
-              DataForSEO isn&apos;t set up on your Every App gateway yet. An
-              owner or admin sets it with{" "}
-              <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or{" "}
-              <code>TREG_API_TOKEN</code> to use treg instead. Steps on the{" "}
-              {helpLink}.
+              Monid isn&apos;t set up on your Every App gateway yet. An owner or
+              admin must register the Monid provider and set its{" "}
+              <code>MONID_API_KEY</code>. Steps on the {helpLink}.
             </>
           ) : (
             <>
@@ -116,16 +114,13 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
           </div>
           <div className="space-y-2">
             <DialogTitle>
-              {everyApp
-                ? "DataForSEO isn't set up yet"
-                : "One quick setup step"}
+              {everyApp ? "Monid isn't set up yet" : "One quick setup step"}
             </DialogTitle>
             <DialogDescription>
               {everyApp ? (
                 <>
-                  An owner or admin sets it on your Every App gateway with{" "}
-                  <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or{" "}
-                  <code>TREG_API_TOKEN</code> to use treg instead.
+                  An owner or admin must register the Monid provider on your
+                  Every App gateway and set its <code>MONID_API_KEY</code>.
                 </>
               ) : (
                 "Add your DataForSEO API key to start using OpenSEO."

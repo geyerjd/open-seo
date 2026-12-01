@@ -38,8 +38,8 @@ declare namespace Cloudflare {
 
     // AUTH_MODE=everyapp: OpenSEO behind an Every App gateway. The deploy
     // (`everyapp deploy`) sets the identity keys, the app id the tokens
-    // must name, and the binding through which the gateway calls DataForSEO
-    // and OpenRouter with keys only it holds. `everyapp dev` sets the dev
+    // must name, and the binding through which the gateway calls Monid,
+    // Context and OpenRouter with keys only it holds. `everyapp dev` sets the dev
     // keys; EVERYAPP_DEV accepts them, in local dev only.
     EVERYAPP_APP_ID?: string;
     EVERYAPP_IDENTITY_PUBLIC_KEYS?: string;

@@ -1,8 +1,8 @@
 /**
  * OpenSEO on an Every App gateway (AUTH_MODE=everyapp). The gateway signs
  * people in and decides who may open OpenSEO, serves its MCP tools on the
- * gateway's one connector, and holds the DataForSEO (or treg), Context and
- * OpenRouter keys, so a deploy needs no OpenSEO settings to open (its own three:
+ * gateway's one connector, and holds the Monid, Context and OpenRouter keys,
+ * so a deploy needs no OpenSEO settings to open (its own three:
  * CRAWLER_ACCESS_SECRET, which the deploy generates, and OPENROUTER_MODEL,
  * and GOOGLE_MAPS_API_KEY, both optional features below). See
  * docs/maintainers/every-app.md.
@@ -70,18 +70,11 @@ export default {
   // (integrationFetch). An approval covers the app; every call counts
   // against the install's organization (src/server/lib/gateway-attribution.ts).
   capabilities: {
-    // SEO data needs one of these two, so neither is required: each is an
-    // optional feature below, and without both every SEO data page says
-    // how to set one (src/server/lib/provider-access.ts).
-    dataforseo: {
-      access: "read",
-      why: "Keyword, SERP, backlink, local business and AI answer data, including scheduled rank checks. The value is `login:password` from the DataForSEO dashboard, or its base64.",
-    },
-    // DataForSEO's calls bought from treg's prepaid balance, for a gateway
-    // without a DataForSEO account (src/server/lib/dataforseo/treg.ts).
-    treg: {
-      access: "read",
-      why: "The same SEO data from DataForSEO, bought per call from a treg balance, for a gateway without a DataForSEO key.",
+    // Monid holds the DataForSEO account and charges each catalog run from one
+    // prepaid balance (src/server/lib/dataforseo/monid.ts).
+    monid: {
+      access: "write",
+      why: "Runs DataForSEO keyword, SERP, backlink, local business and AI-answer tools through Monid, including scheduled checks.",
     },
     // Audits run without it: the "Render JavaScript" option says an admin
     // sets it (src/server/lib/audit/rendering-policy.ts).
@@ -117,22 +110,6 @@ export default {
   ],
   // Optional, each all or nothing: OpenSEO opens without them.
   features: {
-    dataforseo: {
-      name: "DataForSEO",
-      why: "Keyword, SERP, backlink, local business and AI answer data, including scheduled rank checks. Set this or treg.",
-      steps: [
-        "Request API credentials at https://app.dataforseo.com/api-access",
-        "The value is your API login and password as `login:password`, or its base64.",
-      ],
-      capabilities: ["dataforseo"],
-    },
-    // Used only when the gateway has no DataForSEO key.
-    treg: {
-      name: "treg",
-      why: "The same SEO data without a DataForSEO account, bought per call from a prepaid treg balance. Set this or DataForSEO.",
-      steps: ["Create a team at https://treg.to and copy its API token."],
-      capabilities: ["treg"],
-    },
     // Audits run without it: the "Render JavaScript" option says an admin
     // sets it (src/server/lib/audit/rendering-policy.ts).
     rendering: {

@@ -32,6 +32,7 @@ export function CommandBlock({ command }: { command: string }) {
  */
 export function SecretHelpPage({
   title,
+  everyAppTitle,
   intro,
   everyAppIntro,
   secretName,
@@ -41,6 +42,8 @@ export function SecretHelpPage({
   terminalPromptHint,
 }: {
   title: string;
+  /** Optional Every App title when the gateway uses a different provider. */
+  everyAppTitle?: string;
   intro: ReactNode;
   /** The intro on Every App, where the gateway holds the key. */
   everyAppIntro: ReactNode;
@@ -54,7 +57,10 @@ export function SecretHelpPage({
 }) {
   const everyApp = isEveryAppClientAuthMode();
   return (
-    <WorkspacePage title={title} description={everyApp ? everyAppIntro : intro}>
+    <WorkspacePage
+      title={everyApp ? (everyAppTitle ?? title) : title}
+      description={everyApp ? everyAppIntro : intro}
+    >
       <Section
         title="Get the key"
         description={
