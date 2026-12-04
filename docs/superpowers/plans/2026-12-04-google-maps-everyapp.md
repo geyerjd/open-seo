@@ -13,6 +13,7 @@
 ### Task 1: Guard the manifest contract
 
 **Files:**
+
 - Create: `src/everyapp-config.test.ts`
 - Modify: `everyapp.config.ts`
 
@@ -39,6 +40,7 @@ Expected: PASS.
 ### Task 2: Validate and deploy
 
 **Files:**
+
 - Verify: `everyapp.config.ts`
 - Verify: `src/server/features/local-seo/services/GoogleMapsService.ts`
 
