@@ -12,4 +12,18 @@ describe("Every App manifest", () => {
     ]);
     expect(maps.steps.join(" ")).toContain("Map Tiles API");
   });
+
+  it("keeps DataForSEO-backed features routed through Monid when Maps is enabled", () => {
+    expect(everyAppConfig.capabilities.monid).toMatchObject({
+      access: "write",
+      why: expect.stringContaining("through Monid"),
+    });
+    expect(Object.keys(everyAppConfig.capabilities)).not.toContain(
+      "dataforseo",
+    );
+    expect(Object.keys(everyAppConfig.capabilities)).not.toContain("treg");
+    expect(everyAppConfig.features.maps.secrets).toEqual([
+      expect.objectContaining({ name: "GOOGLE_MAPS_API_KEY" }),
+    ]);
+  });
 });
