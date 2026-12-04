@@ -150,6 +150,7 @@ describe("DataForSEO through Monid", () => {
   });
 
   it("uses the Monid run ID as the queued task ID without replaying the run", async () => {
+    const requestDeadline = AbortSignal.timeout(60_000);
     const monidFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
@@ -172,6 +173,7 @@ describe("DataForSEO through Monid", () => {
       "https://api.dataforseo.com/v3/serp/google/organic/task_post",
       {
         method: "POST",
+        signal: requestDeadline,
         body: JSON.stringify([
           {
             keyword: "seo",
@@ -193,6 +195,7 @@ describe("DataForSEO through Monid", () => {
       ],
     });
     expect(monidFetch).toHaveBeenCalledTimes(1);
+    expect(monidFetch.mock.calls[0]?.[1]?.signal).toBeUndefined();
     await expect(
       new Request(...monidFetch.mock.calls[0]).json(),
     ).resolves.toMatchObject({
@@ -253,7 +256,7 @@ describe("DataForSEO through Monid", () => {
     );
 
     expect(response.ok).toBe(true);
-    expect(maxActive).toBeLessThanOrEqual(4);
+    expect(maxActive).toBeLessThanOrEqual(2);
   });
 
   it("returns a failed queued run in the existing DataForSEO task envelope", async () => {
