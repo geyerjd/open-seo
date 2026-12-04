@@ -222,6 +222,40 @@ describe("DataForSEO through Monid", () => {
     expect(monidFetch).toHaveBeenCalledTimes(2);
   });
 
+  it("limits concurrent Monid run starts for a queued batch", async () => {
+    let active = 0;
+    let maxActive = 0;
+    let nextRun = 0;
+    const monidFetch = vi.fn<typeof fetch>(async () => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active -= 1;
+      nextRun += 1;
+      return Response.json({
+        runId: `run_${nextRun}`,
+        status: "RUNNING",
+      });
+    });
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+
+    const response = await fetchDataforseo(
+      "https://api.dataforseo.com/v3/serp/google/organic/task_post",
+      {
+        method: "POST",
+        body: JSON.stringify(
+          Array.from({ length: 6 }, (_, index) => ({
+            keyword: `keyword ${index}`,
+            location_code: 2840,
+          })),
+        ),
+      },
+    );
+
+    expect(response.ok).toBe(true);
+    expect(maxActive).toBeLessThanOrEqual(2);
+  });
+
   it("returns a failed queued run in the existing DataForSEO task envelope", async () => {
     const monidFetch = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
