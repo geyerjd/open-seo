@@ -339,18 +339,57 @@ async function fetchDataforseoThroughMonid(
   const route = requiredRoute(pathname);
   const tasks = requestTasks(method, requestBody(init));
   const queued = pathname.endsWith("/task_post");
-  const runs = await mapConcurrent(tasks, MONID_RUN_CONCURRENCY, (task) =>
-    executeTaskRun(
-      monidFetch,
-      route.endpoint,
-      monidInput(url, route, task, method),
-      queued,
-      // A queued batch can legitimately need more than the core client's
-      // 60-second live-call deadline. Its Cloudflare Workflow step supplies
-      // the five-minute bound; task_get calls still use the caller's signal.
-      queued ? undefined : signal,
-    ),
+  const runs = await mapConcurrent(
+    tasks,
+    MONID_RUN_CONCURRENCY,
+    async (task) => {
+      try {
+        return await executeTaskRun(
+          monidFetch,
+          route.endpoint,
+          monidInput(url, route, task, method),
+          queued,
+          // A queued batch can legitimately need more than the core client's
+          // 60-second live-call deadline. Its Cloudflare Workflow step supplies
+          // the five-minute bound; task_get calls still use the caller's signal.
+          queued ? undefined : signal,
+        );
+      } catch (error) {
+        if (!queued) throw error;
+        return { queuedStartError: error };
+      }
+    },
   );
+  if (queued) {
+    const successfulRuns: MonidRun[] = [];
+    const successfulTasks: unknown[] = [];
+    let firstFailure: Response | unknown;
+    runs.forEach((run, index) => {
+      if (run instanceof Response) {
+        firstFailure ??= run;
+      } else if ("queuedStartError" in run) {
+        firstFailure ??= run.queuedStartError;
+      } else {
+        successfulRuns.push(run);
+        successfulTasks.push(tasks[index]);
+      }
+    });
+    if (successfulRuns.length > 0) {
+      if (successfulRuns.length < tasks.length) {
+        console.warn(
+          `[openseo] Monid queued batch accepted ${successfulRuns.length}/${tasks.length} task(s)`,
+        );
+      }
+      return dataforseoResponse(
+        successfulRuns,
+        successfulTasks,
+        pathname,
+        true,
+      );
+    }
+    if (firstFailure instanceof Response) return firstFailure;
+    throw firstFailure;
+  }
   const failed = firstResponse(runs);
   if (failed) return failed;
   const successful = completedRuns(runs);

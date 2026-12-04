@@ -259,6 +259,38 @@ describe("DataForSEO through Monid", () => {
     expect(maxActive).toBeLessThanOrEqual(2);
   });
 
+  it("keeps successful queued tasks when another Monid start fails", async () => {
+    const monidFetch = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new Error("gateway 502"))
+      .mockResolvedValueOnce(
+        Response.json({ runId: "run_kept", status: "RUNNING" }),
+      );
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+
+    const response = await fetchDataforseo(
+      "https://api.dataforseo.com/v3/serp/google/organic/task_post",
+      {
+        method: "POST",
+        body: JSON.stringify([
+          { keyword: "fails", tag: "failed:mobile" },
+          { keyword: "works", tag: "kept:mobile" },
+        ]),
+      },
+    );
+
+    await expect(response.json()).resolves.toMatchObject({
+      status_code: 20000,
+      tasks: [
+        {
+          id: "run_kept",
+          status_code: 20100,
+          data: { keyword: "works", tag: "kept:mobile" },
+        },
+      ],
+    });
+  });
+
   it("returns a failed queued run in the existing DataForSEO task envelope", async () => {
     const monidFetch = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
