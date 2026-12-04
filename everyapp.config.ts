@@ -2,9 +2,9 @@
  * OpenSEO on an Every App gateway (AUTH_MODE=everyapp). The gateway signs
  * people in and decides who may open OpenSEO, serves its MCP tools on the
  * gateway's one connector, and holds the DataForSEO (or treg), Context and
- * OpenRouter keys, so a deploy needs no OpenSEO settings to open (its own two:
+ * OpenRouter keys, so a deploy needs no OpenSEO settings to open (its own three:
  * CRAWLER_ACCESS_SECRET, which the deploy generates, and OPENROUTER_MODEL,
- * an optional feature, below). See
+ * and GOOGLE_MAPS_API_KEY, both optional features below). See
  * docs/maintainers/every-app.md.
  *
  * D1 and KV, one organization (EVERY_APP_ORG_ID, set by the deploy).
@@ -154,6 +154,22 @@ export default {
         "Redirect URI: {gatewayUrl}/connect/google-workspace/callback. Consent screen scopes: webmasters.readonly and analytics.readonly.",
       ],
       capabilities: ["google-workspace"],
+    },
+    // Local SEO rank checks and result points work without it; only the
+    // Google basemap is unavailable.
+    maps: {
+      name: "Google Maps basemap",
+      why: "Shows Google basemap tiles behind Local SEO ranking points.",
+      steps: [
+        "Enable billing and the Map Tiles API: https://console.cloud.google.com/apis/library/tile.googleapis.com",
+        "Create an API key restricted to the Map Tiles API: https://console.cloud.google.com/apis/credentials",
+      ],
+      secrets: [
+        {
+          name: "GOOGLE_MAPS_API_KEY",
+          how: "A server-side Google Cloud API key restricted to the Map Tiles API.",
+        },
+      ],
     },
     // Without it the default in src/server/lib/openrouter.ts is used.
     model: {
