@@ -178,6 +178,7 @@ describe("DataForSEO through Monid", () => {
             location_code: 2840,
             tag: "keyword_1:desktop",
             priority: 2,
+            resolve_poisoned_results: true,
           },
         ]),
       },
@@ -192,6 +193,19 @@ describe("DataForSEO through Monid", () => {
       ],
     });
     expect(monidFetch).toHaveBeenCalledTimes(1);
+    await expect(
+      new Request(...monidFetch.mock.calls[0]).json(),
+    ).resolves.toMatchObject({
+      input: {
+        body: {
+          keyword: "seo",
+          location_code: 2840,
+        },
+      },
+    });
+    await expect(
+      new Request(...monidFetch.mock.calls[0]).json(),
+    ).resolves.not.toHaveProperty("input.body.resolve_poisoned_results");
 
     const collected = await fetchDataforseo(
       "https://api.dataforseo.com/v3/serp/google/organic/task_get/advanced/run_queue",

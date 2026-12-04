@@ -41,6 +41,10 @@ function withoutDataforseoQueueFields(value: unknown): JsonRecord {
     pingback_url: _pingbackUrl,
     postback_url: _postbackUrl,
     postback_data: _postbackData,
+    // Supported by DataForSEO's queue endpoint but not by Monid's live
+    // google-organic contract. Monid validates additional properties before
+    // creating a run, so forwarding this makes every rank-check task fail.
+    resolve_poisoned_results: _resolvePoisonedResults,
     ...body
   } = value;
   return body;
