@@ -253,7 +253,7 @@ describe("DataForSEO through Monid", () => {
     );
 
     expect(response.ok).toBe(true);
-    expect(maxActive).toBeLessThanOrEqual(2);
+    expect(maxActive).toBeLessThanOrEqual(4);
   });
 
   it("returns a failed queued run in the existing DataForSEO task envelope", async () => {

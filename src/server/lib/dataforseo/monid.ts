@@ -16,10 +16,10 @@ import { isJsonRecord, type JsonRecord, type MonidRun } from "./monid-types";
 const DATAFORSEO_BASE = "https://api.dataforseo.com";
 const MONID_BASE = "https://api.monid.ai";
 const POLL_DELAYS_MS = [1_000, 2_000, 4_000, 6_000, 8_000, 10_000];
-// The gateway can return an HTML 502 when too many paid Monid runs start at
-// once. Two keeps queued rank-check batches below that edge limit while still
-// completing comfortably inside the workflow step's five-minute timeout.
-const MONID_RUN_CONCURRENCY = 2;
+// The gateway can return an HTML 502 when five paid Monid runs start at once.
+// Four stays below that edge limit while keeping a ten-task batch inside the
+// DataForSEO client's shared 60-second request budget.
+const MONID_RUN_CONCURRENCY = 4;
 
 const TERMINAL_STATUSES = new Set([
   "COMPLETED",
