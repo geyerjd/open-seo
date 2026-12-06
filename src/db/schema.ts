@@ -12,6 +12,7 @@ import * as sqliteGsc from "./gsc.schema";
 import * as sqliteTelemetry from "./telemetry.schema";
 import * as sqliteAiVisibility from "./ai-visibility.schema";
 import * as sqliteLocalSeo from "./local-seo.schema";
+import * as sqliteCitations from "./citations.schema";
 import * as sqliteStripeProjects from "./stripe-projects.schema";
 import * as sqliteEmbeds from "./embeds.schema";
 import * as sqliteEveryAppTransfer from "./every-app-transfer.schema";
@@ -28,6 +29,7 @@ import * as pgGsc from "./pg/gsc.schema";
 import * as pgTelemetry from "./pg/telemetry.schema";
 import * as pgAiVisibility from "./pg/ai-visibility.schema";
 import * as pgLocalSeo from "./pg/local-seo.schema";
+import * as pgCitations from "./pg/citations.schema";
 import * as pgStripeProjects from "./pg/stripe-projects.schema";
 import * as pgEmbeds from "./pg/embeds.schema";
 import * as pgEveryAppTransfer from "./pg/every-app-transfer.schema";
@@ -55,6 +57,7 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteTelemetry &
   typeof sqliteAiVisibility &
   typeof sqliteLocalSeo &
+  typeof sqliteCitations &
   typeof sqliteStripeProjects &
   typeof sqliteEmbeds &
   typeof sqliteEveryAppTransfer;
@@ -75,6 +78,7 @@ const runtimeSchema =
         ...pgTelemetry,
         ...pgAiVisibility,
         ...pgLocalSeo,
+        ...pgCitations,
         ...pgStripeProjects,
         ...pgEmbeds,
         ...pgEveryAppTransfer,
@@ -93,6 +97,7 @@ const runtimeSchema =
         ...sqliteTelemetry,
         ...sqliteAiVisibility,
         ...sqliteLocalSeo,
+        ...sqliteCitations,
         ...sqliteStripeProjects,
         ...sqliteEmbeds,
         ...sqliteEveryAppTransfer,
@@ -157,6 +162,10 @@ export const {
   localRankPoints,
   localRankBusinesses,
   localRankResults,
+  businessLocations,
+  businessLocationVariants,
+  citationDirectories,
+  citationManualStates,
   stripeProjectsGrants,
   stripeProjectsResources,
   projectEmbeds,

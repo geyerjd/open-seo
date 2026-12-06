@@ -4,6 +4,7 @@ import {
   Brain,
   ChartLine,
   ClipboardCheck,
+  Building2,
   FileText,
   Globe,
   LayoutDashboard,
@@ -44,6 +45,11 @@ const projectNavItems = [
     to: "/p/$projectId/local-seo" as const,
     label: "Local SEO",
     icon: MapPin,
+  },
+  {
+    to: "/p/$projectId/citations" as const,
+    label: "Citations",
+    icon: Building2,
   },
   {
     to: "/p/$projectId/search-performance" as const,
@@ -152,6 +158,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
+        byPath("/p/$projectId/citations"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
       ],
