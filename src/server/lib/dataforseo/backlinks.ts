@@ -144,7 +144,6 @@ function buildCommonPayload(input: BacklinksRequest) {
   return {
     target: input.target,
     include_subdomains: input.includeSubdomains ?? true,
-    include_indirect_links: true,
     exclude_internal_backlinks: true,
     backlinks_status_type: "live",
     rank_scale: "one_hundred",

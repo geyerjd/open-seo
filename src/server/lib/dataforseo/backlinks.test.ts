@@ -186,6 +186,7 @@ describe("fetchBacklinksSummary", () => {
                 ],
         }),
       ]);
+      expect(body).not.toContain('"include_indirect_links"');
     },
   );
 });

@@ -28,8 +28,8 @@ export function KeywordFields({
   label: string;
   description?: string;
   placeholder: string;
-  /** The most keywords the list takes. */
-  max: number;
+  /** The most keywords the list takes. Omit for an unbounded list. */
+  max?: number;
   maxLength: number;
 }) {
   const id = useId();
@@ -67,13 +67,12 @@ export function KeywordFields({
                   .filter(Boolean);
                 if (lines.length < 2) return;
                 event.preventDefault();
-                setRows(
-                  [
-                    ...value.slice(0, index),
-                    ...lines,
-                    ...value.slice(index + 1),
-                  ].slice(0, max),
-                );
+                const pasted = [
+                  ...value.slice(0, index),
+                  ...lines,
+                  ...value.slice(index + 1),
+                ];
+                setRows(max == null ? pasted : pasted.slice(0, max));
               }}
             />
             <Button
@@ -95,7 +94,7 @@ export function KeywordFields({
         variant="ghost"
         size="sm"
         className="self-start w-auto!"
-        disabled={value.length >= max}
+        disabled={max != null && value.length >= max}
         onClick={() => {
           setAddedRow(value.length);
           onChange([...value, ""]);

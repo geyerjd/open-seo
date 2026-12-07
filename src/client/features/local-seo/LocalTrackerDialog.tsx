@@ -8,10 +8,7 @@ import {
   cleanKeywords,
   KeywordFields,
 } from "@/client/components/KeywordFields";
-import {
-  MAX_LOCAL_KEYWORD_LENGTH,
-  MAX_LOCAL_KEYWORDS,
-} from "@/types/schemas/local-seo";
+import { MAX_LOCAL_KEYWORD_LENGTH } from "@/types/schemas/local-seo";
 import { Button } from "@/client/components/ui/button";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { QueryError } from "@/client/components/QueryState";
@@ -270,7 +267,6 @@ function TrackerSettings({
               <KeywordFields
                 label="Keywords to track"
                 placeholder="e.g. pizza delivery"
-                max={MAX_LOCAL_KEYWORDS}
                 maxLength={MAX_LOCAL_KEYWORD_LENGTH}
                 value={field.state.value}
                 onChange={field.handleChange}

@@ -61,10 +61,10 @@ describe("DataForSEO through Monid", () => {
     expect(resolveMonidRoute(pathname)).toEqual({ endpoint });
   });
 
-  it("maps dictionary path parameters and queued task IDs", () => {
+  it("maps dictionary query parameters and queued task IDs", () => {
     expect(resolveMonidRoute("/v3/serp/google/locations/us")).toEqual({
       endpoint: "/serp/google-locations",
-      pathParams: { country: "us" },
+      queryParams: { country: "us" },
     });
     expect(
       taskGetRunId("/v3/serp/google/organic/task_get/advanced/run%2F1"),
@@ -316,7 +316,7 @@ describe("DataForSEO through Monid", () => {
     expect(monidFetch).not.toHaveBeenCalled();
   });
 
-  it("passes path parameters to Monid dictionary runs", async () => {
+  it("passes query parameters to Monid dictionary runs", async () => {
     const monidFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json(completeRun({ cost: null })));
@@ -329,7 +329,7 @@ describe("DataForSEO through Monid", () => {
     expect(parsedCallBody(monidFetch.mock.calls)).toEqual({
       provider: "dataforseo",
       endpoint: "/serp/google-locations",
-      input: { pathParams: { country: "us" } },
+      input: { queryParams: { country: "us" } },
     });
   });
 

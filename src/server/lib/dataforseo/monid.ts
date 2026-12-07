@@ -193,8 +193,12 @@ function monidInput(
   const input: JsonRecord = {};
   if (method === "POST") input.body = withoutDataforseoQueueFields(task);
   if (route.pathParams) input.pathParams = route.pathParams;
-  if ([...url.searchParams].length > 0) {
-    input.queryParams = Object.fromEntries(url.searchParams);
+  const queryParams = {
+    ...route.queryParams,
+    ...Object.fromEntries(url.searchParams),
+  };
+  if (Object.keys(queryParams).length > 0) {
+    input.queryParams = queryParams;
   }
   return input;
 }

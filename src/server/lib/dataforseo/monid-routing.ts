@@ -1,6 +1,7 @@
 export type MonidRoute = {
   endpoint: string;
   pathParams?: Record<string, string>;
+  queryParams?: Record<string, string>;
 };
 
 const ENDPOINTS: Record<string, string> = {
@@ -59,7 +60,7 @@ function locationRoute(pathname: string): MonidRoute | null {
   return location?.[1]
     ? {
         endpoint: "/serp/google-locations",
-        pathParams: { country: decodeURIComponent(location[1]) },
+        queryParams: { country: decodeURIComponent(location[1]) },
       }
     : null;
 }
