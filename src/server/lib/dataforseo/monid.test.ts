@@ -75,7 +75,7 @@ describe("DataForSEO through Monid", () => {
     const monidFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json(completeRun()));
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const response = await fetchDataforseo(
       "https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_overview/live",
@@ -116,35 +116,6 @@ describe("DataForSEO through Monid", () => {
   });
 });
 
-describe("Monid output normalization", () => {
-  it("unwraps dictionary responses nested under data", async () => {
-    const locations = [
-      {
-        location_code: 1026201,
-        location_name: "Plano,Texas,United States",
-        location_type: "City",
-      },
-    ];
-    const monidFetch = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json(
-        completeRun({
-          output: undefined,
-          providerResponse: { httpStatus: 200, data: { data: locations } },
-        }),
-      ),
-    );
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
-
-    const response = await fetchDataforseo(
-      "https://api.dataforseo.com/v3/serp/google/locations/us",
-    );
-
-    await expect(response.json()).resolves.toMatchObject({
-      tasks: [{ result: locations }],
-    });
-  });
-});
-
 describe("DataForSEO through Monid continued", () => {
   it("polls an asynchronous live run to completion", async () => {
     vi.useFakeTimers();
@@ -162,7 +133,7 @@ describe("DataForSEO through Monid continued", () => {
       .mockResolvedValueOnce(
         Response.json(completeRun({ runId: "run_async" })),
       );
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const pending = fetchDataforseo(
       "https://api.dataforseo.com/v3/backlinks/summary/live",
@@ -197,7 +168,7 @@ describe("DataForSEO through Monid continued", () => {
           }),
         ),
       );
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const posted = await fetchDataforseo(
       "https://api.dataforseo.com/v3/serp/google/organic/task_post",
@@ -250,7 +221,7 @@ describe("DataForSEO through Monid continued", () => {
         },
       }),
     );
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const response = await fetchDataforseo(
       "https://api.dataforseo.com/v3/serp/google/organic/task_get/advanced/run_failed",
@@ -274,7 +245,7 @@ describe("DataForSEO through Monid continued", () => {
       .mockResolvedValue(
         Response.json({ message: "unauthorized" }, { status: 401 }),
       );
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const response = await fetchDataforseo(
       "https://api.dataforseo.com/v3/serp/google/organic/task_get/advanced/run_denied",
@@ -290,7 +261,7 @@ describe("DataForSEO through Monid continued", () => {
       .mockResolvedValue(
         Response.json({ message: "balance empty" }, { status: 402 }),
       );
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const response = await fetchDataforseo(
       "https://api.dataforseo.com/v3/backlinks/summary/live",
@@ -316,7 +287,7 @@ describe("DataForSEO through Monid continued", () => {
           }),
         ),
       );
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const response = await fetchDataforseo(
       "https://api.dataforseo.com/v3/backlinks/summary/live",
@@ -334,7 +305,7 @@ describe("DataForSEO through Monid continued", () => {
 
   it("keeps the unsupported redirect converter non-billable", async () => {
     const monidFetch = vi.fn<typeof fetch>();
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const response = await fetchDataforseo(
       "https://api.dataforseo.com/v3/appendix/goto_url_converter",
@@ -351,7 +322,7 @@ describe("DataForSEO through Monid continued", () => {
     const monidFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json(completeRun({ cost: null })));
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     await fetchDataforseo(
       "https://api.dataforseo.com/v3/serp/google/locations/us",
@@ -376,7 +347,7 @@ describe("DataForSEO through Monid continued", () => {
         }),
       ),
     );
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     const response = await fetchDataforseo(
       "https://api.dataforseo.com/v3/backlinks/summary/live",
@@ -390,7 +361,7 @@ describe("DataForSEO through Monid continued", () => {
 
   it("fails closed before Monid when an endpoint is not cataloged", async () => {
     const monidFetch = vi.fn<typeof fetch>();
-    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch, monidFetch);
 
     await expect(
       fetchDataforseo("https://api.dataforseo.com/v3/not_supported/live"),

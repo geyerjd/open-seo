@@ -8,10 +8,34 @@ function runOutput(run: MonidRun): unknown {
 }
 
 function successfulResult(run: MonidRun): unknown[] {
-  const output = runOutput(run);
-  if (Array.isArray(output)) return output;
-  if (isJsonRecord(output) && Array.isArray(output.data)) return output.data;
-  return [];
+  return findResultArray(runOutput(run), 0) ?? [];
+}
+
+const WRAPPER_KEYS = [
+  "data",
+  "output",
+  "response",
+  "providerResponse",
+  "body",
+] as const;
+
+function findResultArray(value: unknown, depth: number): unknown[] | null {
+  if (depth > 8) return null;
+  if (Array.isArray(value)) return value as unknown[];
+  if (!isJsonRecord(value)) return null;
+
+  if (Array.isArray(value.result)) return value.result as unknown[];
+  if (Array.isArray(value.tasks)) {
+    for (const task of value.tasks) {
+      const result = findResultArray(task, depth + 1);
+      if (result) return result;
+    }
+  }
+  for (const key of WRAPPER_KEYS) {
+    const result = findResultArray(value[key], depth + 1);
+    if (result) return result;
+  }
+  return null;
 }
 
 function runCostUsd(run: MonidRun): number {

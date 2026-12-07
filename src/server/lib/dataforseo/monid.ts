@@ -12,6 +12,7 @@ import {
   providerErrorResponse,
   taskPath,
 } from "./monid-envelope";
+import { hydrateDownloadedOutput } from "./monid-download";
 import { isJsonRecord, type JsonRecord, type MonidRun } from "./monid-types";
 const DATAFORSEO_BASE = "https://api.dataforseo.com";
 const MONID_BASE = "https://api.monid.ai";
@@ -269,14 +270,18 @@ function requestTasks(method: string, body?: BodyInit | null): unknown[] {
 
 async function queuedRunResponse(
   monidFetch: typeof fetch,
+  downloadFetch: typeof fetch,
   runId: string,
   pathname: string,
   signal?: AbortSignal | null,
 ): Promise<Response> {
   const run = await getRun(monidFetch, runId, signal);
   if (run instanceof Response) return run;
-  const task = isTerminal(run)
-    ? completedTask(run, pathname, {})
+  const hydrated = isTerminal(run)
+    ? await hydrateDownloadedOutput(downloadFetch, run, signal)
+    : run;
+  const task = isTerminal(hydrated)
+    ? completedTask(hydrated, pathname, {})
     : pendingTask(runId, pathname);
   return jsonWithMonidSource({
     status_code: 20000,
@@ -286,15 +291,18 @@ async function queuedRunResponse(
 }
 
 async function executeTaskRun(
-  monidFetch: typeof fetch,
+  fetches: { monid: typeof fetch; download: typeof fetch },
   endpoint: string,
   input: JsonRecord,
   queued: boolean,
   signal?: AbortSignal | null,
 ): Promise<MonidRun | Response> {
-  const started = await startRun(monidFetch, endpoint, input, signal);
+  const started = await startRun(fetches.monid, endpoint, input, signal);
   if (started instanceof Response || queued) return started;
-  return waitForRun(monidFetch, started, signal);
+  const completed = await waitForRun(fetches.monid, started, signal);
+  return completed instanceof Response
+    ? completed
+    : hydrateDownloadedOutput(fetches.download, completed, signal);
 }
 
 function firstResponse(runs: Array<MonidRun | Response>): Response | null {
@@ -319,6 +327,7 @@ function firstProviderError(
 
 async function fetchDataforseoThroughMonid(
   monidFetch: typeof fetch,
+  downloadFetch: typeof fetch,
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
@@ -329,7 +338,15 @@ async function fetchDataforseoThroughMonid(
 
   const runId = taskGetRunId(pathname);
   const signal = requestSignal(init);
-  if (runId) return queuedRunResponse(monidFetch, runId, pathname, signal);
+  if (runId) {
+    return queuedRunResponse(
+      monidFetch,
+      downloadFetch,
+      runId,
+      pathname,
+      signal,
+    );
+  }
 
   const method = requestMethod(init);
   const route = requiredRoute(pathname);
@@ -337,7 +354,7 @@ async function fetchDataforseoThroughMonid(
   const queued = pathname.endsWith("/task_post");
   const runs = await mapConcurrent(tasks, 5, (task) =>
     executeTaskRun(
-      monidFetch,
+      { monid: monidFetch, download: downloadFetch },
       route.endpoint,
       monidInput(url, route, task, method),
       queued,
@@ -361,6 +378,8 @@ async function fetchDataforseoThroughMonid(
  */
 export function createMonidDataforseoFetch(
   monidFetch: typeof fetch,
+  downloadFetch: typeof fetch = fetch,
 ): typeof fetch {
-  return (input, init) => fetchDataforseoThroughMonid(monidFetch, input, init);
+  return (input, init) =>
+    fetchDataforseoThroughMonid(monidFetch, downloadFetch, input, init);
 }
