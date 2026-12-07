@@ -43,7 +43,7 @@ const KV_TTL_SECONDS = 30 * 24 * 60 * 60;
 const KV_HOT_READ_TTL_SECONDS = 24 * 60 * 60;
 
 function cacheKey(iso: string): string {
-  return `serp-locations:${iso}`;
+  return `serp-locations:v2:${iso}`;
 }
 
 /**

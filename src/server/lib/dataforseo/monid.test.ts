@@ -114,7 +114,38 @@ describe("DataForSEO through Monid", () => {
       ],
     });
   });
+});
 
+describe("Monid output normalization", () => {
+  it("unwraps dictionary responses nested under data", async () => {
+    const locations = [
+      {
+        location_code: 1026201,
+        location_name: "Plano,Texas,United States",
+        location_type: "City",
+      },
+    ];
+    const monidFetch = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json(
+        completeRun({
+          output: undefined,
+          providerResponse: { httpStatus: 200, data: { data: locations } },
+        }),
+      ),
+    );
+    const fetchDataforseo = createMonidDataforseoFetch(monidFetch);
+
+    const response = await fetchDataforseo(
+      "https://api.dataforseo.com/v3/serp/google/locations/us",
+    );
+
+    await expect(response.json()).resolves.toMatchObject({
+      tasks: [{ result: locations }],
+    });
+  });
+});
+
+describe("DataForSEO through Monid continued", () => {
   it("polls an asynchronous live run to completion", async () => {
     vi.useFakeTimers();
     const monidFetch = vi

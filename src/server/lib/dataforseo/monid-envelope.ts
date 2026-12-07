@@ -7,6 +7,13 @@ function runOutput(run: MonidRun): unknown {
   );
 }
 
+function successfulResult(run: MonidRun): unknown[] {
+  const output = runOutput(run);
+  if (Array.isArray(output)) return output;
+  if (isJsonRecord(output) && Array.isArray(output.data)) return output.data;
+  return [];
+}
+
 function runCostUsd(run: MonidRun): number {
   return typeof run.cost?.value === "number" ? run.cost.value : 0;
 }
@@ -54,8 +61,7 @@ function successfulTask(
   pathname: string,
   originalInput: unknown,
 ): JsonRecord {
-  const output = runOutput(run);
-  const result = Array.isArray(output) ? output : [];
+  const result = successfulResult(run);
   return {
     id: run.runId,
     status_code: 20000,
