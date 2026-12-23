@@ -53,3 +53,6 @@ dist/
 
 # built by `stripe apps upload`
 deploy/stripe-app/.build/
+
+# Local security-audit state
+.security-audit/runs/
