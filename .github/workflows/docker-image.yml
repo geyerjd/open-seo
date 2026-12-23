@@ -10,10 +10,12 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   docker:
+    permissions:
+      contents: read
+      packages: write
     if: github.repository == 'every-app/open-seo'
     runs-on: ubuntu-latest
     strategy:

@@ -28,7 +28,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.event.release.tag_name || inputs.tag || github.ref }}
@@ -37,6 +37,8 @@ concurrency:
 jobs:
   release:
     name: everyapp release
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
