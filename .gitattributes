@@ -18,3 +18,7 @@
 *.ttf binary
 *.otf binary
 *.pdf binary
+
+# Unified diffs require a single-space prefix on blank context lines.
+patches/cheerio-select@2.1.0.patch -whitespace
+patches/css-select@7.0.0.patch -whitespace

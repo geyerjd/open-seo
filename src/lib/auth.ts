@@ -34,6 +34,7 @@ import {
   assertChatGptSignInOffered,
   assertChatGptSignUpEmailVerified,
   chatGptSignInPlugins,
+  stripChatGptAccountTokens,
 } from "@/server/auth/chatgpt-sign-in";
 import { stripeProjectsLoginPlugin } from "@/server/stripe-projects/login-plugin";
 import { captureDubReferralSignup } from "@/server/referrals/dub";
@@ -395,6 +396,18 @@ function createAuth() {
       }),
     },
     databaseHooks: {
+      account: {
+        create: {
+          before: async (account, context) => ({
+            data: stripChatGptAccountTokens(account, context),
+          }),
+        },
+        update: {
+          before: async (account, context) => ({
+            data: stripChatGptAccountTokens(account, context),
+          }),
+        },
+      },
       user: {
         create: {
           // Hosted only: keep cheap mass-signups off the free plan by rejecting
