@@ -36,8 +36,8 @@
     "remark-parse": "^11.0.0",
     "tldts": "^7.4.21",
     "unified": "^11.0.5",
-    "vite": "^7.3.6",
-    "zod": "^4.6.1"
+    "vite": "^7.3.8",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.13.3",
@@ -56,7 +56,7 @@
     "takumi-js": "2.13.7",
     "typescript": "^5.9.3",
     "vite-tsconfig-paths": "^6.0.5",
-    "vitest": "^4.1.11",
+    "vitest": "^4.1.12",
     "wrangler": "^4.67.0"
   }
 }

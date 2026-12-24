@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { DocsBody } from "fumadocs-ui/page";
-import { buildBreadcrumbJsonLd } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 
 const KEYWORD_RESEARCH_LIBRARY = {
   name: "Keyword Research",
@@ -73,11 +73,9 @@ export function LibrarySpokePage({
 
       <LibrarySpokeCta library={library} />
 
-      <script
-        type="application/ld+json"
-        // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
-      />
+      <script type="application/ld+json">
+        {serializeJsonLd(breadcrumbLd)}
+      </script>
     </article>
   );
 }

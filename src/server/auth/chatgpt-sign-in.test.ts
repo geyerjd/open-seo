@@ -8,6 +8,7 @@ import {
   assertChatGptSignInOffered,
   assertChatGptSignUpEmailVerified,
   chatGptSignInPlugins,
+  stripChatGptAccountTokens,
 } from "./chatgpt-sign-in";
 
 vi.mock("@/server/lib/featureFlags", () => ({
@@ -34,6 +35,7 @@ let tokenRequest: { authorization: string | null; body: URLSearchParams };
 const auth = betterAuth({
   baseURL: "http://localhost",
   secret: "x".repeat(32),
+  onAPIError: { errorURL: "http://localhost/auth-error" },
   database: memoryAdapter(db),
   plugins: chatGptSignInPlugins({
     OPENAI_SIWC_CLIENT_ID: CLIENT_ID,
@@ -43,6 +45,18 @@ const auth = betterAuth({
     before: createAuthMiddleware((ctx) => assertChatGptSignInOffered(env, ctx)),
   },
   databaseHooks: {
+    account: {
+      create: {
+        before: async (account, context) => ({
+          data: stripChatGptAccountTokens(account, context),
+        }),
+      },
+      update: {
+        before: async (account, context) => ({
+          data: stripChatGptAccountTokens(account, context),
+        }),
+      },
+    },
     user: {
       create: {
         before: async (user, ctx) => {
@@ -64,6 +78,16 @@ beforeEach(() => {
     "fetch",
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
+      if (request.url.endsWith("/.well-known/openid-configuration")) {
+        return Response.json({
+          issuer: "https://auth.openai.com",
+          authorization_endpoint:
+            "https://auth.openai.com/api/accounts/authorize",
+          token_endpoint: "https://auth.openai.com/api/accounts/oauth/token",
+          jwks_uri: "https://auth.openai.com/.well-known/jwks.json",
+          id_token_signing_alg_values_supported: ["RS256"],
+        });
+      }
       if (request.url.endsWith("/jwks.json")) return Response.json(jwks);
       tokenRequest = {
         authorization: request.headers.get("authorization"),
@@ -83,10 +107,14 @@ async function signIn(
   options: { issuer?: string; audience?: string; key?: CryptoKey } = {},
 ) {
   const started = await auth.handler(
-    new Request("http://localhost/api/auth/sign-in/oauth2", {
+    new Request("http://localhost/api/auth/sign-in/social", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "chatgpt", callbackURL: "/app" }),
+      body: JSON.stringify({
+        provider: "chatgpt",
+        callbackURL: "/app",
+        errorCallbackURL: "/auth-error",
+      }),
     }),
   );
   if (!started.ok) throw new Error(`start refused: ${started.status}`);
@@ -110,7 +138,7 @@ async function signIn(
 
   const callback = await auth.handler(
     new Request(
-      `http://localhost/api/auth/oauth2/callback/chatgpt?code=c&state=${authorization.get("state")}`,
+      `http://localhost/api/auth/callback/chatgpt?code=c&state=${authorization.get("state")}`,
       {
         headers: {
           cookie: started.headers
@@ -152,8 +180,45 @@ it("signs a new user in from a verified ID token", async () => {
     `Basic ${btoa(`${CLIENT_ID}:s3cret`)}`,
   );
   expect(tokenRequest.body.has("client_secret")).toBe(false);
-  expect(tokenRequest.body.get("client_id")).toBe(CLIENT_ID);
+  expect(tokenRequest.body.has("client_id")).toBe(false);
   expect(tokenRequest.body.get("code_verifier")).toBeTruthy();
+});
+
+it("removes ChatGPT tokens again when a returning user signs in", async () => {
+  await signIn((nonce) => ({ nonce }));
+  Object.assign(db.account[0], {
+    accessToken: "legacy-access",
+    refreshToken: "legacy-refresh",
+    idToken: "legacy-id",
+  });
+
+  const { location } = await signIn((nonce) => ({ nonce }));
+
+  expect(location.pathname).toBe("/app");
+  expect(db.account).toHaveLength(1);
+  expect(db.account[0]).toMatchObject({
+    providerId: "chatgpt",
+    accessToken: null,
+    refreshToken: null,
+    idToken: null,
+  });
+});
+
+it("strips a token update selected as ChatGPT even without providerId", () => {
+  expect(
+    stripChatGptAccountTokens(
+      {
+        accessToken: "access",
+        refreshToken: "refresh",
+        idToken: "id",
+      },
+      { body: { providerId: "chatgpt" } },
+    ),
+  ).toMatchObject({
+    accessToken: null,
+    refreshToken: null,
+    idToken: null,
+  });
 });
 
 it.each([
@@ -169,9 +234,7 @@ it.each([
 ])("refuses an ID token with a %s", async (_name, claims, options) => {
   const { location } = await signIn(claims, options);
 
-  expect(location.searchParams.get("error")).toBe(
-    "oauth_code_verification_failed",
-  );
+  expect(location.searchParams.get("error")).toBe("unable_to_get_user_info");
   expect(db.user).toEqual([]);
 });
 

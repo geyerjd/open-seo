@@ -11,9 +11,11 @@ echo 'OpenSEO sends an anonymous usage heartbeat (counts only). Disable: OPENSEO
 
 # The preflight validates env BEFORE the slow steps, so misconfiguration fails
 # in seconds with the exact fix instead of after a multi-minute build.
-pnpm exec tsx scripts/selfhost-preflight.ts
+BIN=./node_modules/.bin
 
-pnpm run db:migrate:local
+"$BIN/tsx" scripts/selfhost-preflight.ts
+
+"$BIN/wrangler" d1 migrations apply DB --local
 
 FP_FILE="dist/.openseo-build-env"
 
@@ -29,7 +31,10 @@ if [ -f "$FP_FILE" ] && [ "$(cat "$FP_FILE")" = "$FINGERPRINT" ]; then
 else
   echo "Building client + server (first start, changed build env, or new image)..."
   rm -f "$FP_FILE"
-  pnpm run build
+  "$BIN/tsc" --noEmit -p tsconfig.report-widgets.json
+  "$BIN/vite" build -c vite.report-widgets.config.ts
+  "$BIN/vite" build
+  "$BIN/tsc" --noEmit
   printf '%s' "$FINGERPRINT" > "$FP_FILE"
 fi
 

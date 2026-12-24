@@ -1,0 +1,57 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 6de9f0fbd14389b46defa0b436fcbc9e6ddeb645..fbc8915e2cfbc6df29f2a5004cb06c7d8f3076b0 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -17,6 +17,7 @@ export declare function compile<Node, ElementNode extends Node>(selector: string
+  * @param context Context nodes used to scope selector matching.
+  */
+ export declare function _compileUnsafe<Node, ElementNode extends Node>(selector: string | Selector[][], options?: Options<Node, ElementNode>, context?: Node[] | Node): CompiledQuery<ElementNode>;
++export declare const _compileToken: typeof _compileUnsafe;
+ /**
+  * Normalize a query context and optionally include next siblings.
+  * @param elements Elements to test against sibling-dependent selectors.
+@@ -61,4 +62,5 @@ export declare function is<Node, ElementNode extends Node>(element: ElementNode,
+  */
+ export default selectAll;
+ export type { Options } from "./types.js";
++export { aliases, filters, pseudos } from "./pseudo-selectors/index.js";
+ //# sourceMappingURL=index.d.ts.map
+diff --git a/dist/index.js b/dist/index.js
+index fafe70743e9ef5eead72dacf397ba8fe7cf55f7e..b7a6bdcfc0674f24b5c357be11caee9d6edb04f8 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -46,6 +46,8 @@ export function compile(selector, options, context) {
+ export function _compileUnsafe(selector, options, context) {
+     return compileToken(typeof selector === "string" ? parse(selector) : selector, convertOptionFormats(options), context);
+ }
++// Compatibility alias for cheerio-select 2.x.
++export const _compileToken = _compileUnsafe;
+ function getSelectorFunction(searchFunction) {
+     return function select(query, elements, options) {
+         const convertedOptions = convertOptionFormats(options);
+@@ -126,4 +128,5 @@ export function is(element, query, options) {
+  * @see [compile] for supported selector queries.
+  */
+ export default selectAll;
++export { aliases, filters, pseudos } from "./pseudo-selectors/index.js";
+ //# sourceMappingURL=index.js.map
+diff --git a/src/index.ts b/src/index.ts
+index 1c90114b49abe86aa44748836929e30fef817add..a9545ce17ed1735459aaebb7ed0b260aaf70a259 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -79,6 +79,10 @@ export function _compileUnsafe<Node, ElementNode extends Node>(
+     );
+ }
+ 
++// Compatibility alias for cheerio-select 2.x. This is the same unchecked
++// compiler with the legacy export name that package expects.
++export const _compileToken = _compileUnsafe;
++
+ function getSelectorFunction<Node, ElementNode extends Node, T>(
+     searchFunction: (
+         query: Predicate<ElementNode>,
+@@ -224,3 +228,4 @@ export function is<Node, ElementNode extends Node>(
+ export default selectAll;
+ 
+ export type { Options } from "./types.js";
++export { aliases, filters, pseudos } from "./pseudo-selectors/index.js";

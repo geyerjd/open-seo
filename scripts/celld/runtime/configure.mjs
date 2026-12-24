@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 
 const root = "/config";
 await mkdir(root, { recursive: true, mode: 0o700 });
@@ -70,6 +70,9 @@ config.vars = {
 };
 for (const key of allowed)
   if (process.env[key]) config.vars[key] = process.env[key];
+// The image's application layer is immutable. Make only the copied runtime
+// config writable before injecting this installation's generated secrets.
+await chmod(`${root}/app/wrangler.json`, 0o600);
 await writeFile(`${root}/app/wrangler.json`, JSON.stringify(config), {
   mode: 0o600,
 });

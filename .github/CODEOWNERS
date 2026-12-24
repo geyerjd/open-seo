@@ -11,3 +11,9 @@
 /plugins/ @bensenescu
 /.claude-plugin/ @bensenescu
 /.agents/plugins/ @bensenescu
+
+# AppSec control plane
+/.github/workflows/ @bensenescu @geyerjd
+/THREAT-MODEL.md @geyerjd
+/.security-audit/ @geyerjd
+/scripts/security/ @geyerjd

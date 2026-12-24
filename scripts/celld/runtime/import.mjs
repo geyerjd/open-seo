@@ -22,6 +22,7 @@ const headers = {
 };
 const endpoint = "http://127.0.0.1:8080/api/standalone/import";
 async function command(body) {
+  // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- authenticated loopback-only import endpoint inside the container
   const response = await fetch(endpoint, {
     method: "POST",
     headers,
@@ -46,6 +47,7 @@ for (const entry of manifest.sam)
     ...JSON.parse(await readFile(join(directory, entry.file), "utf8")),
   });
 for (const entry of manifest.artifacts) {
+  // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- authenticated loopback-only import endpoint inside the container
   const response = await fetch(`${endpoint}?artifact=1`, {
     method: "POST",
     headers: {

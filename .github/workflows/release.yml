@@ -28,7 +28,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.event.release.tag_name || inputs.tag || github.ref }}
@@ -37,6 +37,8 @@ concurrency:
 jobs:
   release:
     name: everyapp release
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -47,6 +49,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ github.event.release.tag_name || inputs.tag || github.event.pull_request.head.sha }}
 
       - name: Setup pnpm

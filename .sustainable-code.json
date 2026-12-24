@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "controls": [
+    {
+      "id": "static-analysis",
+      "disposition": "run",
+      "command": ["pnpm", "ci:check"],
+      "timeout_seconds": 900
+    },
+    {
+      "id": "baseline-tests",
+      "disposition": "run",
+      "command": ["pnpm", "test:ci"],
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "crap",
+      "disposition": "not-applicable",
+      "rationale": "OpenSEO has no established per-function complexity and coverage adapter, so the new storage HTTP helper cannot produce a valid CRAP measurement. No CRAP claim will be made."
+    },
+    {
+      "id": "duplication",
+      "disposition": "not-applicable",
+      "rationale": "OpenSEO has no established clone analyzer. Manual or grep-based similarity is not accepted as a substitute, so no duplication claim will be made."
+    },
+    {
+      "id": "mutation",
+      "disposition": "not-applicable",
+      "rationale": "OpenSEO has no mutation harness or changed-scope mutation manifest. The new SigV4 helper and container startup contracts have deterministic regression and runtime tests, but no mutation claim will be made."
+    },
+    {
+      "id": "architecture",
+      "disposition": "not-applicable",
+      "rationale": "OpenSEO has no machine-checked dependency specification. Type checks, Knip, Oxlint, tests, and production builds enforce compatibility, but no architecture-conformance claim will be made."
+    },
+    {
+      "id": "acceptance",
+      "disposition": "run",
+      "command": [
+        "sh",
+        "-c",
+        "pnpm exec vitest run src/server/auth/chatgpt-sign-in.test.ts src/server/stripe-projects/handler.test.ts src/server/stripe-projects/service.test.ts src/server/lib/audit/page-analyzer.test.ts && pnpm --dir web exec vitest run tests/seo-json-ld.test.ts && pnpm test:standalone:gateway && node scripts/security/validate-trivy-report.mjs --self-test && node scripts/security/validate-security-program.mjs --self-test && node scripts/security/validate-security-program.mjs"
+      ],
+      "timeout_seconds": 900
+    },
+    {
+      "id": "qa",
+      "disposition": "run",
+      "command": [
+        "sh",
+        "-c",
+        "sh scripts/security/smoke-standalone-container.sh local/security-standalone:scan && sh scripts/security/smoke-self-host-container.sh local/security-self-host:scan"
+      ],
+      "timeout_seconds": 900
+    }
+  ]
+}

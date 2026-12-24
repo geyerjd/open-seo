@@ -34,7 +34,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
 
 env:
   STAGE: pr-${{ github.event.pull_request.number }}
@@ -43,6 +42,11 @@ env:
 
 jobs:
   preview:
+    permissions:
+      contents: read
+      pull-requests: write
+    environment:
+      name: preview
     if: >-
       (github.repository == 'bensenescu/open-seo' ||
       github.repository == 'every-app/private-open-seo') &&
@@ -54,6 +58,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Setup pnpm
@@ -132,12 +137,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          if [ "${{ github.event.action }}" = "closed" ]; then
+          if [ "$ACTION" = "closed" ]; then
             body=$(printf '**Preview destroyed** (stage `%s`).' "$STAGE")
           else
             body=$(printf '**Preview deployed** (stage `%s`): %s\n_Updated for %s. Torn down automatically when this PR closes._' \
-              "$STAGE" "$PREVIEW_URL" "${{ github.event.pull_request.head.sha }}")
+              "$STAGE" "$PREVIEW_URL" "$HEAD_SHA")
           fi
-          gh pr comment "$PR" --repo "${{ github.repository }}" \
+          gh pr comment "$PR" --repo "$REPOSITORY" \
             --body "$body" --edit-last --create-if-none
