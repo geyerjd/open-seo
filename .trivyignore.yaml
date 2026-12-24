@@ -1,0 +1,48 @@
+vulnerabilities:
+  # Owner: Security agent. Debian 12 currently publishes no fixed package for
+  # these findings. The report-only scan keeps them visible on every run. This
+  # exception expires within 31 days and must be removed when Debian ships a fix.
+  - id: CVE-2023-45853
+    purls:
+      - pkg:deb/debian/zlib1g@1.2.13.dfsg-1%2Bdeb12u1?epoch=1
+    statement: Debian 12 zlib minizip code is not used by OpenSEO; no fixed package is published.
+    expired_at: 2027-01-23
+  - id: CVE-2025-69720
+    purls:
+      - pkg:deb/debian/libtinfo6@6.4-4
+      - pkg:deb/debian/ncurses-base@6.4-4
+      - pkg:deb/debian/ncurses-bin@6.4-4
+    statement: Debian 12 ncurses packages have no published fix; the container exposes no terminal service.
+    expired_at: 2027-01-23
+  - id: CVE-2026-146838
+    purls:
+      - pkg:deb/debian/libc-bin@2.36-9%2Bdeb12u15
+      - pkg:deb/debian/libc6@2.36-9%2Bdeb12u15
+    statement: Debian 12 glibc has no published fix; pinned base refresh remains the remediation path.
+    expired_at: 2027-01-23
+  - id: CVE-2026-16742
+    purls:
+      - pkg:deb/debian/libsystemd0@252.39-1~deb12u2
+      - pkg:deb/debian/libudev1@252.39-1~deb12u2
+    statement: systemd-homed is not run in either container and Debian publishes no fixed package.
+    expired_at: 2027-01-23
+  - id: CVE-2026-41992
+    purls:
+      - pkg:deb/debian/gzip@1.12-1
+    statement: Debian 12 gzip has no published fix; runtime does not decompress attacker-controlled LZH data.
+    expired_at: 2027-01-23
+  - id: CVE-2026-54369
+    purls:
+      - pkg:deb/debian/libacl1@2.3.1-3
+    statement: Debian 12 libacl has no published fix; containers run without an exposed ACL-management path.
+    expired_at: 2027-01-23
+  - id: CVE-2026-91094
+    purls:
+      - pkg:deb/debian/dpkg@1.21.23
+    statement: Debian 12 dpkg has no published fix; package installation does not occur at runtime.
+    expired_at: 2027-01-23
+  - id: CVE-2026-9538
+    purls:
+      - pkg:deb/debian/perl-base@5.36.0-7%2Bdeb12u4
+    statement: Debian 12 perl-base has no published fix; runtime does not process attacker-controlled tar archives with Perl.
+    expired_at: 2027-01-23
